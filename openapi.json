@@ -1,0 +1,4752 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "bid-setu — Road Construction Tenders API",
+    "description": "bid-setu: Indian government road-construction tenders with a verified brief, a corrigendum timeline, a deadline calendar and questions answered from the tender documents (NHIDCL active now; PMGSY / NHAI / MoRTH adapters ready).",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness & database check",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders": {
+      "get": {
+        "tags": [
+          "Tenders"
+        ],
+        "summary": "Search and filter road-construction tenders (paginated)",
+        "operationId": "list_tenders_api_v1_tenders_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "expired",
+                "all"
+              ],
+              "type": "string",
+              "description": "Filter by live status (`active` enforces closing_at > now).",
+              "default": "active",
+              "title": "Status"
+            },
+            "description": "Filter by live status (`active` enforces closing_at > now)."
+          },
+          {
+            "name": "road_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true (default), return only road/highway/bridge/tunnel tenders.",
+              "default": true,
+              "title": "Road Only"
+            },
+            "description": "When true (default), return only road/highway/bridge/tunnel tenders."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keyword search across title, tender ID, organization, state, and tags.",
+              "title": "Q"
+            },
+            "description": "Keyword search across title, tender ID, organization, state, and tags."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact state name filter.",
+              "title": "State"
+            },
+            "description": "Exact state name filter."
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact city name filter.",
+              "title": "City"
+            },
+            "description": "Exact city name filter."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SourceId"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Government portal source filter.",
+              "title": "Source"
+            },
+            "description": "Government portal source filter."
+          },
+          {
+            "name": "subcategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Road subcategory chip slug (e.g., `highway-construction`, `bridges-tunnels`).",
+              "title": "Subcategory"
+            },
+            "description": "Road subcategory chip slug (e.g., `highway-construction`, `bridges-tunnels`)."
+          },
+          {
+            "name": "organization",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Organization substring filter.",
+              "title": "Organization"
+            },
+            "description": "Organization substring filter."
+          },
+          {
+            "name": "has_corrigendum",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter tenders with corrigenda.",
+              "title": "Has Corrigendum"
+            },
+            "description": "Filter tenders with corrigenda."
+          },
+          {
+            "name": "value_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minimum estimated value (INR).",
+              "title": "Value Min"
+            },
+            "description": "Minimum estimated value (INR)."
+          },
+          {
+            "name": "value_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Maximum estimated value (INR).",
+              "title": "Value Max"
+            },
+            "description": "Maximum estimated value (INR)."
+          },
+          {
+            "name": "closing_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minimum bid due date (ISO 8601).",
+              "title": "Closing From"
+            },
+            "description": "Minimum bid due date (ISO 8601)."
+          },
+          {
+            "name": "closing_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Maximum bid due date (ISO 8601).",
+              "title": "Closing To"
+            },
+            "description": "Maximum bid due date (ISO 8601)."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "latest_updated",
+                "closing_soon",
+                "closing_latest",
+                "value_desc",
+                "value_asc"
+              ],
+              "type": "string",
+              "description": "Sort order: `latest_updated`, `closing_soon`, `closing_latest`, `value_desc`, `value_asc`.",
+              "default": "latest_updated",
+              "title": "Sort"
+            },
+            "description": "Sort order: `latest_updated`, `closing_soon`, `closing_latest`, `value_desc`, `value_asc`."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "1-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Results per page (max 100).",
+              "default": 50,
+              "title": "Page Size"
+            },
+            "description": "Results per page (max 100)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_TenderCardResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}": {
+      "get": {
+        "tags": [
+          "Tenders"
+        ],
+        "summary": "Get full details, documents, and change history for one tender",
+        "operationId": "get_tender_detail_api_v1_tenders__tender_id__get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/documents": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Documents of a tender and how far reading them has got",
+        "operationId": "list_tender_documents_api_v1_tenders__tender_id__documents_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentStatusResponse"
+                  },
+                  "title": "Response List Tender Documents Api V1 Tenders  Tender Id  Documents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/documents/{doc_id}/file": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "The stored PDF of a document (for a viewer)",
+        "description": "The PDF as downloaded from the portal, shown inline. Byte ranges are supported.",
+        "operationId": "get_document_file_api_v1_tenders__tender_id__documents__doc_id__file_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/documents/{doc_id}/pages/{page_no}": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "The text that was read from one page of a document",
+        "operationId": "get_document_page_api_v1_tenders__tender_id__documents__doc_id__pages__page_no__get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "page_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number as in a PDF viewer, starting at 1.",
+              "title": "Page No"
+            },
+            "description": "Page number as in a PDF viewer, starting at 1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/brief": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Tender brief (AI Summary) in three sizes",
+        "operationId": "get_tender_brief_api_v1_tenders__tender_id__brief_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "five_line",
+                "one_page",
+                "full"
+              ],
+              "type": "string",
+              "description": "`five_line` for a card, `one_page` for the detail view, `full` for every section.",
+              "default": "one_page",
+              "title": "Size"
+            },
+            "description": "`five_line` for a card, `one_page` for the detail view, `full` for every section."
+          },
+          {
+            "name": "include_unverified",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also return facts whose quote could not be found in the document (full size).",
+              "default": false,
+              "title": "Include Unverified"
+            },
+            "description": "Also return facts whose quote could not be found in the document (full size)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Make (or refresh) the brief of a tender with the language model",
+        "operationId": "generate_tender_brief_api_v1_tenders__tender_id__brief_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BriefGenerateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/timeline": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Date timeline of a tender with every corrigendum applied",
+        "operationId": "get_tender_timeline_api_v1_tenders__tender_id__timeline_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Deadlines of a tender as a calendar file (.ics)",
+        "operationId": "get_tender_calendar_api_v1_tenders__tender_id__calendar_ics_get",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/calendar": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenders/{tender_id}/ask": {
+      "post": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Ask a question about one tender; every claim is backed by a verified quote",
+        "operationId": "ask_about_tender_api_v1_tenders__tender_id__ask_post",
+        "parameters": [
+          {
+            "name": "tender_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tender Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ask": {
+      "post": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Ask a question across several tenders (or all), with verified quotes",
+        "operationId": "ask_across_tenders_api_v1_ask_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlobalAskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "post": {
+        "tags": [
+          "Tender AI"
+        ],
+        "summary": "Find passages in tender documents (keyword and meaning search, no language model)",
+        "operationId": "search_documents_api_v1_search_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/filters": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Dynamic filter options (states, cities, sources, subcategories, bounds)",
+        "operationId": "get_filters_api_v1_filters_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "expired",
+                "all"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "road_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Road Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltersResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Road construction subcategory chips with live counts",
+        "operationId": "get_categories_api_v1_categories_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "expired",
+                "all"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryCountResponse"
+                  },
+                  "title": "Response Get Categories Api V1 Categories Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Dashboard summary counts (active, closing today/7d, updated today)",
+        "operationId": "get_stats_api_v1_stats_get",
+        "parameters": [
+          {
+            "name": "road_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Road Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Configured government tender portals and their last scrape status",
+        "operationId": "get_sources_api_v1_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStatusResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Sources Api V1 Sources Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/scrape/all": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Trigger all enabled portal scrapers concurrently",
+        "operationId": "trigger_scrape_all_api_v1_admin_scrape_all_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ScrapeTriggerRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScrapeRunResponse"
+                  },
+                  "title": "Response Trigger Scrape All Api V1 Admin Scrape All Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/scrape/{source}": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Trigger a scrape for one specific portal source",
+        "operationId": "trigger_scrape_source_api_v1_admin_scrape__source__post",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SourceId"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ScrapeTriggerRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/runs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List recent scrape audit runs",
+        "operationId": "list_scrape_runs_api_v1_admin_runs_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SourceId"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScrapeRunResponse"
+                  },
+                  "title": "Response List Scrape Runs Api V1 Admin Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/expire-stale": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Mark all past-due active tenders as expired in MongoDB",
+        "operationId": "expire_stale_tenders_api_v1_admin_expire_stale_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpireStaleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ingest": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Read the documents of tenders in the background (download, OCR, chunk, brief)",
+        "operationId": "trigger_ingest_api_v1_admin_ingest_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/IngestTriggerRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ingest/runs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List recent document ingest runs",
+        "operationId": "list_ingest_runs_api_v1_admin_ingest_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngestRunResponse"
+                  },
+                  "title": "Response List Ingest Runs Api V1 Admin Ingest Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ingest/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Progress of one document ingest run",
+        "operationId": "get_ingest_run_api_v1_admin_ingest_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AmountFact": {
+        "properties": {
+          "value_inr": {
+            "type": "integer",
+            "title": "Value Inr"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value_inr",
+          "source"
+        ],
+        "title": "AmountFact"
+      },
+      "AnswerClaim": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "citations": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "needs_check": {
+            "type": "boolean",
+            "title": "Needs Check",
+            "default": false
+          },
+          "check_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Check Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnswerClaim"
+      },
+      "AskAnswer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          },
+          "answer_markdown": {
+            "type": "string",
+            "title": "Answer Markdown"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerClaim"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "not_found_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Found Note"
+          },
+          "dropped_claims": {
+            "type": "integer",
+            "title": "Dropped Claims",
+            "default": 0
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "title": "Passages"
+          },
+          "scope_tender_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scope Tender Ids"
+          },
+          "vector_search_used": {
+            "type": "boolean",
+            "title": "Vector Search Used",
+            "default": true
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "found",
+          "answer_markdown"
+        ],
+        "title": "AskAnswer"
+      },
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest"
+      },
+      "BriefDocument": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "pages_read": {
+            "type": "integer",
+            "title": "Pages Read",
+            "default": 0
+          },
+          "from_ocr": {
+            "type": "boolean",
+            "title": "From Ocr",
+            "default": false
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "doc_id",
+          "kind",
+          "label",
+          "url"
+        ],
+        "title": "BriefDocument",
+        "description": "A document the brief was made from."
+      },
+      "BriefGenerateRequest": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Make the brief again even when the documents have not changed.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "BriefGenerateRequest"
+      },
+      "BriefResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BriefStatus"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "five_line",
+              "one_page",
+              "full"
+            ],
+            "title": "Size"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "five_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Five Line"
+          },
+          "one_page_markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Page Markdown"
+          },
+          "full_markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Markdown"
+          },
+          "watch_outs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WatchOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Outs"
+          },
+          "timeline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timeline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenderFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrigenda": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CorrigendumFact"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrigenda"
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BriefDocument"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents"
+          },
+          "facts_total": {
+            "type": "integer",
+            "title": "Facts Total",
+            "default": 0
+          },
+          "facts_verified": {
+            "type": "integer",
+            "title": "Facts Verified",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "status",
+          "size"
+        ],
+        "title": "BriefResponse",
+        "description": "The brief of one tender. `size` decides how much of it is included."
+      },
+      "BriefStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "stale",
+          "not_ready"
+        ],
+        "title": "BriefStatus"
+      },
+      "CategoryCountResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "label",
+          "count"
+        ],
+        "title": "CategoryCountResponse"
+      },
+      "Citation": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "tender_label": {
+            "type": "string",
+            "title": "Tender Label"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "doc_label": {
+            "type": "string",
+            "title": "Doc Label"
+          },
+          "doc_kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "from_ocr": {
+            "type": "boolean",
+            "title": "From Ocr",
+            "default": false
+          },
+          "verification": {
+            "type": "string",
+            "title": "Verification",
+            "default": "ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "tender_id",
+          "tender_label",
+          "doc_id",
+          "doc_label",
+          "doc_kind",
+          "page",
+          "quote"
+        ],
+        "title": "Citation",
+        "description": "A quote that was found on a page of a tender document."
+      },
+      "CorrigendumChange": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/DateEvent"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "old_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old At"
+          },
+          "new_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New At"
+          },
+          "has_time": {
+            "type": "boolean",
+            "title": "Has Time",
+            "default": true
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "source"
+        ],
+        "title": "CorrigendumChange"
+      },
+      "CorrigendumFact": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "doc_label": {
+            "type": "string",
+            "title": "Doc Label"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "unreadable": {
+            "type": "boolean",
+            "title": "Unreadable",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/CorrigendumChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/CorrigendumNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "doc_label"
+        ],
+        "title": "CorrigendumFact"
+      },
+      "CorrigendumNote": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "source"
+        ],
+        "title": "CorrigendumNote",
+        "description": "A change in a corrigendum that is not a date (for example a revised eligibility clause)."
+      },
+      "DateEvent": {
+        "type": "string",
+        "enum": [
+          "invitation",
+          "queries_deadline",
+          "prebid_meeting",
+          "authority_reply",
+          "bid_doc_request_deadline",
+          "bid_due",
+          "technical_opening",
+          "financial_opening",
+          "physical_submission",
+          "other"
+        ],
+        "title": "DateEvent"
+      },
+      "DateFact": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/DateEvent"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "has_time": {
+            "type": "boolean",
+            "title": "Has Time",
+            "default": true
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived",
+            "default": false
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "label"
+        ],
+        "title": "DateFact"
+      },
+      "DocumentKind": {
+        "type": "string",
+        "enum": [
+          "nit",
+          "rfp",
+          "dca",
+          "schedules",
+          "drawings",
+          "corrigendum",
+          "boq",
+          "other"
+        ],
+        "title": "DocumentKind"
+      },
+      "DocumentPageResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "page_no": {
+            "type": "integer",
+            "title": "Page No"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "from_ocr": {
+            "type": "boolean",
+            "title": "From Ocr",
+            "description": "True when the text came from OCR, so check exact figures."
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread",
+            "description": "True when this page was not read (the text is empty)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "doc_id",
+          "label",
+          "kind",
+          "page_no",
+          "page_count",
+          "text",
+          "from_ocr",
+          "unread"
+        ],
+        "title": "DocumentPageResponse",
+        "description": "The text that was read from one page of a document. Page numbers start at 1."
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "downloaded",
+          "extracted",
+          "chunked",
+          "failed",
+          "skipped"
+        ],
+        "title": "DocumentStatus"
+      },
+      "DocumentStatusResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "order_index": {
+            "type": "integer",
+            "title": "Order Index"
+          },
+          "corrigendum_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrigendum No"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "ocr_page_count": {
+            "type": "integer",
+            "title": "Ocr Page Count"
+          },
+          "unread_page_count": {
+            "type": "integer",
+            "title": "Unread Page Count"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "file_available": {
+            "type": "boolean",
+            "title": "File Available",
+            "description": "True when the PDF is stored on the server and can be opened from `/file`.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "url",
+          "order_index",
+          "corrigendum_no",
+          "status",
+          "error",
+          "page_count",
+          "ocr_page_count",
+          "unread_page_count",
+          "chunk_count",
+          "size_bytes",
+          "processed_at"
+        ],
+        "title": "DocumentStatusResponse"
+      },
+      "EligibilityItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "amount_inr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Inr"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "text",
+          "source"
+        ],
+        "title": "EligibilityItem"
+      },
+      "ExpireStaleResponse": {
+        "properties": {
+          "marked_expired": {
+            "type": "integer",
+            "title": "Marked Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marked_expired"
+        ],
+        "title": "ExpireStaleResponse"
+      },
+      "FacetOption": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "FacetOption"
+      },
+      "FactSource": {
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "doc_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doc_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Label"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "default": ""
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
+          },
+          "verification": {
+            "type": "string",
+            "title": "Verification",
+            "default": "unchecked"
+          },
+          "from_ocr": {
+            "type": "boolean",
+            "title": "From Ocr",
+            "default": false
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "title": "FactSource",
+        "description": "Where a fact comes from and whether the quote was found on that page."
+      },
+      "FiltersResponse": {
+        "properties": {
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "type": "array",
+            "title": "Cities"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            },
+            "type": "array",
+            "title": "Organizations"
+          },
+          "subcategories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryCountResponse"
+            },
+            "type": "array",
+            "title": "Subcategories"
+          },
+          "value_min_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Min Inr"
+          },
+          "value_max_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Max Inr"
+          },
+          "closing_min": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Min"
+          },
+          "closing_max": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "states",
+          "cities",
+          "sources",
+          "organizations",
+          "subcategories"
+        ],
+        "title": "FiltersResponse"
+      },
+      "FormItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "source"
+        ],
+        "title": "FormItem"
+      },
+      "GlobalAskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Question"
+          },
+          "tender_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender Ids",
+            "description": "Limit the question to these tenders (ids or portal ids). Empty means all."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "GlobalAskRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database",
+          "version",
+          "environment"
+        ],
+        "title": "HealthResponse"
+      },
+      "IngestRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IngestRunStatus"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force"
+          },
+          "make_briefs": {
+            "type": "boolean",
+            "title": "Make Briefs"
+          },
+          "tenders_total": {
+            "type": "integer",
+            "title": "Tenders Total"
+          },
+          "tenders_done": {
+            "type": "integer",
+            "title": "Tenders Done"
+          },
+          "documents_new": {
+            "type": "integer",
+            "title": "Documents New"
+          },
+          "documents_updated": {
+            "type": "integer",
+            "title": "Documents Updated"
+          },
+          "documents_unchanged": {
+            "type": "integer",
+            "title": "Documents Unchanged"
+          },
+          "documents_failed": {
+            "type": "integer",
+            "title": "Documents Failed"
+          },
+          "chunks_written": {
+            "type": "integer",
+            "title": "Chunks Written"
+          },
+          "ocr_pages": {
+            "type": "integer",
+            "title": "Ocr Pages"
+          },
+          "briefs_generated": {
+            "type": "integer",
+            "title": "Briefs Generated"
+          },
+          "briefs_failed": {
+            "type": "integer",
+            "title": "Briefs Failed"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "started_at",
+          "finished_at",
+          "force",
+          "make_briefs",
+          "tenders_total",
+          "tenders_done",
+          "documents_new",
+          "documents_updated",
+          "documents_unchanged",
+          "documents_failed",
+          "chunks_written",
+          "ocr_pages",
+          "briefs_generated",
+          "briefs_failed",
+          "errors",
+          "error_message"
+        ],
+        "title": "IngestRunResponse"
+      },
+      "IngestRunStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "completed",
+          "partial",
+          "failed"
+        ],
+        "title": "IngestRunStatus"
+      },
+      "IngestTriggerRequest": {
+        "properties": {
+          "tender_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender Ids",
+            "description": "Tenders to read (ids or portal ids). Empty means the next active tenders."
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "How many active tenders to read when no ids are given (closing soonest first).",
+            "default": 10
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Download and read the documents again, and remake the briefs.",
+            "default": false
+          },
+          "make_briefs": {
+            "type": "boolean",
+            "title": "Make Briefs",
+            "description": "Make a brief for each tender once its documents are read.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "IngestTriggerRequest"
+      },
+      "NotableItem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "why",
+          "source"
+        ],
+        "title": "NotableItem"
+      },
+      "NumberFact": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "NumberFact"
+      },
+      "PaginatedResponse_TenderCardResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenderCardResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "title": "PaginatedResponse[TenderCardResponse]"
+      },
+      "PaginationMeta": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next"
+          },
+          "has_prev": {
+            "type": "boolean",
+            "title": "Has Prev"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "page_size",
+          "total",
+          "total_pages",
+          "has_next",
+          "has_prev"
+        ],
+        "title": "PaginationMeta"
+      },
+      "Passage": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "tender_label": {
+            "type": "string",
+            "title": "Tender Label"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "doc_label": {
+            "type": "string",
+            "title": "Doc Label"
+          },
+          "doc_kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "page_start": {
+            "type": "integer",
+            "title": "Page Start"
+          },
+          "page_end": {
+            "type": "integer",
+            "title": "Page End"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "from_ocr": {
+            "type": "boolean",
+            "title": "From Ocr",
+            "default": false
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "default": 0.0
+          },
+          "cited": {
+            "type": "boolean",
+            "title": "Cited",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "chunk_id",
+          "tender_id",
+          "tender_label",
+          "doc_id",
+          "doc_label",
+          "doc_kind",
+          "page_start",
+          "page_end",
+          "text"
+        ],
+        "title": "Passage",
+        "description": "A passage of a tender document, as found by search or given to the model."
+      },
+      "ScrapeRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceId"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScrapeRunStatus"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "pages_fetched": {
+            "type": "integer",
+            "title": "Pages Fetched"
+          },
+          "tenders_found": {
+            "type": "integer",
+            "title": "Tenders Found"
+          },
+          "tenders_inserted": {
+            "type": "integer",
+            "title": "Tenders Inserted"
+          },
+          "tenders_updated": {
+            "type": "integer",
+            "title": "Tenders Updated"
+          },
+          "tenders_unchanged": {
+            "type": "integer",
+            "title": "Tenders Unchanged"
+          },
+          "tenders_expired_marked": {
+            "type": "integer",
+            "title": "Tenders Expired Marked"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "block_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "source",
+          "status",
+          "started_at",
+          "finished_at",
+          "pages_fetched",
+          "tenders_found",
+          "tenders_inserted",
+          "tenders_updated",
+          "tenders_unchanged",
+          "tenders_expired_marked",
+          "error_message",
+          "block_reason"
+        ],
+        "title": "ScrapeRunResponse"
+      },
+      "ScrapeRunStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "completed",
+          "blocked_captcha",
+          "blocked_maintenance",
+          "failed"
+        ],
+        "title": "ScrapeRunStatus"
+      },
+      "ScrapeTriggerRequest": {
+        "properties": {
+          "max_pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
+          "fetch_details": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Details"
+          }
+        },
+        "type": "object",
+        "title": "ScrapeTriggerRequest"
+      },
+      "SearchAnswer": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "title": "Passages"
+          },
+          "vector_search_used": {
+            "type": "boolean",
+            "title": "Vector Search Used"
+          },
+          "keyword_search_used": {
+            "type": "boolean",
+            "title": "Keyword Search Used"
+          },
+          "scope_tender_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scope Tender Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "passages",
+          "vector_search_used",
+          "keyword_search_used"
+        ],
+        "title": "SearchAnswer"
+      },
+      "SearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Query"
+          },
+          "tender_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender Ids"
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest"
+      },
+      "SourceId": {
+        "type": "string",
+        "enum": [
+          "nhidcl",
+          "pmgsy",
+          "nhai",
+          "morth"
+        ],
+        "title": "SourceId"
+      },
+      "SourceStatusResponse": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SourceId"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "portal_type": {
+            "type": "string",
+            "title": "Portal Type"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScrapeRunResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "base_url",
+          "portal_type",
+          "enabled",
+          "notes"
+        ],
+        "title": "SourceStatusResponse"
+      },
+      "StatsResponse": {
+        "properties": {
+          "total_tenders": {
+            "type": "integer",
+            "title": "Total Tenders"
+          },
+          "active_tenders": {
+            "type": "integer",
+            "title": "Active Tenders"
+          },
+          "expired_tenders": {
+            "type": "integer",
+            "title": "Expired Tenders"
+          },
+          "closing_today": {
+            "type": "integer",
+            "title": "Closing Today"
+          },
+          "closing_within_7_days": {
+            "type": "integer",
+            "title": "Closing Within 7 Days"
+          },
+          "updated_today": {
+            "type": "integer",
+            "title": "Updated Today"
+          },
+          "active_with_corrigendum": {
+            "type": "integer",
+            "title": "Active With Corrigendum"
+          },
+          "active_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Active By Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_tenders",
+          "active_tenders",
+          "expired_tenders",
+          "closing_today",
+          "closing_within_7_days",
+          "updated_today",
+          "active_with_corrigendum"
+        ],
+        "title": "StatsResponse"
+      },
+      "SubcategoryTag": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "label"
+        ],
+        "title": "SubcategoryTag"
+      },
+      "TenderCardResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceId"
+          },
+          "portal_tender_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Tender Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organization"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "location_display": {
+            "type": "string",
+            "title": "Location Display"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "subcategories": {
+            "items": {
+              "$ref": "#/components/schemas/SubcategoryTag"
+            },
+            "type": "array",
+            "title": "Subcategories"
+          },
+          "is_road_related": {
+            "type": "boolean",
+            "title": "Is Road Related"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenderStatus"
+          },
+          "estimated_value_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Value Inr"
+          },
+          "estimated_value_display": {
+            "type": "string",
+            "title": "Estimated Value Display"
+          },
+          "emd_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emd Inr"
+          },
+          "emd_display": {
+            "type": "string",
+            "title": "Emd Display"
+          },
+          "amounts_from_documents": {
+            "type": "boolean",
+            "title": "Amounts From Documents"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "closing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At"
+          },
+          "closing_at_ist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Ist"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_at_ist": {
+            "type": "string",
+            "title": "Updated At Ist"
+          },
+          "updated_today": {
+            "type": "boolean",
+            "title": "Updated Today"
+          },
+          "has_corrigendum": {
+            "type": "boolean",
+            "title": "Has Corrigendum"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "ai_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Summary"
+          },
+          "brief_ready": {
+            "type": "boolean",
+            "title": "Brief Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "portal_tender_id",
+          "title",
+          "organization",
+          "state",
+          "city",
+          "location_display",
+          "category",
+          "subcategories",
+          "is_road_related",
+          "status",
+          "estimated_value_inr",
+          "estimated_value_display",
+          "emd_inr",
+          "emd_display",
+          "amounts_from_documents",
+          "published_at",
+          "closing_at",
+          "closing_at_ist",
+          "days_left",
+          "updated_at",
+          "updated_at_ist",
+          "updated_today",
+          "has_corrigendum",
+          "changed",
+          "change_note",
+          "document_count",
+          "source_url",
+          "ai_summary",
+          "brief_ready"
+        ],
+        "title": "TenderCardResponse",
+        "description": "Compact tender representation powering listing cards (Tender247-style)."
+      },
+      "TenderChangeEventResponse": {
+        "properties": {
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "old_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Value"
+          },
+          "new_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recorded_at",
+          "field"
+        ],
+        "title": "TenderChangeEventResponse"
+      },
+      "TenderDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceId"
+          },
+          "portal_tender_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Tender Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organization"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "location_display": {
+            "type": "string",
+            "title": "Location Display"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "subcategories": {
+            "items": {
+              "$ref": "#/components/schemas/SubcategoryTag"
+            },
+            "type": "array",
+            "title": "Subcategories"
+          },
+          "is_road_related": {
+            "type": "boolean",
+            "title": "Is Road Related"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenderStatus"
+          },
+          "estimated_value_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Value Inr"
+          },
+          "estimated_value_display": {
+            "type": "string",
+            "title": "Estimated Value Display"
+          },
+          "emd_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emd Inr"
+          },
+          "emd_display": {
+            "type": "string",
+            "title": "Emd Display"
+          },
+          "amounts_from_documents": {
+            "type": "boolean",
+            "title": "Amounts From Documents"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "closing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At"
+          },
+          "closing_at_ist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing At Ist"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_at_ist": {
+            "type": "string",
+            "title": "Updated At Ist"
+          },
+          "updated_today": {
+            "type": "boolean",
+            "title": "Updated Today"
+          },
+          "has_corrigendum": {
+            "type": "boolean",
+            "title": "Has Corrigendum"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "ai_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Summary"
+          },
+          "brief_ready": {
+            "type": "boolean",
+            "title": "Brief Ready"
+          },
+          "external_node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Node Id"
+          },
+          "keywords_matched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords Matched"
+          },
+          "document_fee_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Fee Inr"
+          },
+          "document_fee_display": {
+            "type": "string",
+            "title": "Document Fee Display"
+          },
+          "pre_bid_meeting_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pre Bid Meeting At"
+          },
+          "original_closing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Closing At"
+          },
+          "technical_opening_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technical Opening At"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/TenderDocumentResponse"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "change_history": {
+            "items": {
+              "$ref": "#/components/schemas/TenderChangeEventResponse"
+            },
+            "type": "array",
+            "title": "Change History"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "ai_ready": {
+            "type": "boolean",
+            "title": "Ai Ready"
+          },
+          "text_for_ai": {
+            "type": "string",
+            "title": "Text For Ai"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "portal_tender_id",
+          "title",
+          "organization",
+          "state",
+          "city",
+          "location_display",
+          "category",
+          "subcategories",
+          "is_road_related",
+          "status",
+          "estimated_value_inr",
+          "estimated_value_display",
+          "emd_inr",
+          "emd_display",
+          "amounts_from_documents",
+          "published_at",
+          "closing_at",
+          "closing_at_ist",
+          "days_left",
+          "updated_at",
+          "updated_at_ist",
+          "updated_today",
+          "has_corrigendum",
+          "changed",
+          "change_note",
+          "document_count",
+          "source_url",
+          "ai_summary",
+          "brief_ready",
+          "external_node_id",
+          "keywords_matched",
+          "document_fee_inr",
+          "document_fee_display",
+          "pre_bid_meeting_at",
+          "original_closing_at",
+          "technical_opening_at",
+          "documents",
+          "change_history",
+          "first_seen_at",
+          "last_seen_at",
+          "ai_ready",
+          "text_for_ai"
+        ],
+        "title": "TenderDetailResponse",
+        "description": "Full tender details including official PDFs, dates, history, and AI fields."
+      },
+      "TenderDocumentResponse": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "url"
+        ],
+        "title": "TenderDocumentResponse"
+      },
+      "TenderFacts": {
+        "properties": {
+          "short_name": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "work": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bid_security": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completion_months": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maintenance_months": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bid_validity_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key_dates": {
+            "items": {
+              "$ref": "#/components/schemas/DateFact"
+            },
+            "type": "array",
+            "title": "Key Dates"
+          },
+          "eligibility": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityItem"
+            },
+            "type": "array",
+            "title": "Eligibility"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "forms": {
+            "items": {
+              "$ref": "#/components/schemas/FormItem"
+            },
+            "type": "array",
+            "title": "Forms"
+          },
+          "notable": {
+            "items": {
+              "$ref": "#/components/schemas/NotableItem"
+            },
+            "type": "array",
+            "title": "Notable"
+          }
+        },
+        "type": "object",
+        "title": "TenderFacts",
+        "description": "Facts read from the NIT and RFP of one tender."
+      },
+      "TenderStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "expired",
+          "unknown"
+        ],
+        "title": "TenderStatus"
+      },
+      "TermItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text",
+          "source"
+        ],
+        "title": "TermItem"
+      },
+      "TextFact": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "TextFact"
+      },
+      "Timeline": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineConflict"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "bid_due_extensions": {
+            "type": "integer",
+            "title": "Bid Due Extensions",
+            "default": 0
+          },
+          "bid_due_extended_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid Due Extended Days"
+          }
+        },
+        "type": "object",
+        "title": "Timeline"
+      },
+      "TimelineChange": {
+        "properties": {
+          "corrigendum_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrigendum No"
+          },
+          "corrigendum_label": {
+            "type": "string",
+            "title": "Corrigendum Label"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "old_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old At"
+          },
+          "new_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corrigendum_label",
+          "source"
+        ],
+        "title": "TimelineChange"
+      },
+      "TimelineConflict": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/DateEvent"
+          },
+          "corrigendum_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrigendum No"
+          },
+          "corrigendum_label": {
+            "type": "string",
+            "title": "Corrigendum Label"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "expected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected At"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "corrigendum_label",
+          "message",
+          "source"
+        ],
+        "title": "TimelineConflict"
+      },
+      "TimelineEvent": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/DateEvent"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "original_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original At"
+          },
+          "current_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current At"
+          },
+          "has_time": {
+            "type": "boolean",
+            "title": "Has Time",
+            "default": true
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "label",
+          "changed"
+        ],
+        "title": "TimelineEvent"
+      },
+      "TimelineResponse": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BriefStatus"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "portal"
+            ],
+            "title": "Source"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/Timeline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "status",
+          "source",
+          "timeline"
+        ],
+        "title": "TimelineResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WatchOut": {
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning"
+            ],
+            "title": "Severity",
+            "default": "info"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FactSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "WatchOut"
+      }
+    }
+  }
+}
