@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { describeError } from "@/lib/api-client";
-import { removeSection } from "@/lib/brief-markdown";
+import { extractSection, removeSection } from "@/lib/brief-markdown";
 import { firstLines, formatIst } from "@/lib/format";
 import { useTenderBrief } from "@/lib/hooks/use-tenders";
 import type { TenderDetail } from "@/lib/api-types";
@@ -40,7 +40,11 @@ export function BriefTab({ tender }: { tender: TenderDetail }) {
   }
 
   const data = brief.data;
-  const markdown = size === "full" ? data.full_markdown : data.one_page_markdown;
+  // "Full" is the one-page brief plus what each corrigendum changed. A brief with no corrigenda has
+  // nothing to add, so it gets no second button (the two would show the same thing).
+  const corrigenda = data.full_markdown ? extractSection(data.full_markdown, "Corrigenda") : null;
+  const view: Size = corrigenda ? size : "one_page";
+  const markdown = view === "full" ? data.full_markdown : data.one_page_markdown;
 
   if (data.status === "not_ready" || !markdown) {
     return (
@@ -57,6 +61,9 @@ export function BriefTab({ tender }: { tender: TenderDetail }) {
 
   const lines = firstLines(data.five_line, 5);
   const documents = data.documents ?? [];
+  // In the full view the corrigenda move to a card of their own above the brief, so they are cut out of its text.
+  const body = removeSection(view === "full" ? removeSection(markdown, "Corrigenda") : markdown, "Watch out");
+  const corrigendaCount = corrigenda ? (corrigenda.match(/^###\s/gm) ?? []).length : 0;
 
   return (
     <div className="space-y-6">
@@ -96,35 +103,51 @@ export function BriefTab({ tender }: { tender: TenderDetail }) {
 
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 rounded-lg border border-input p-0.5" role="group" aria-label="Brief size">
-            {SIZE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={size === option.value}
-                onClick={() => setSize(option.value)}
-                className={cn(
-                  "rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  size === option.value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">Click a source such as RFP, p.50 to read that page.</p>
+          {corrigenda && (
+            <div className="flex items-center gap-1 rounded-lg border border-input p-0.5" role="group" aria-label="Brief size">
+              {SIZE_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={view === option.value}
+                  onClick={() => setSize(option.value)}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    view === option.value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="ml-auto text-xs text-muted-foreground">Click a source such as RFP, p.50 to read that page.</p>
         </div>
 
-        <Card>
-          <CardContent>
-            <MarkdownBrief
-              markdown={removeSection(markdown, "Watch out")}
-              tenderId={tender.id}
-              tenderTitle={tender.title}
-              documents={documents}
-            />
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          {view === "full" && corrigenda && (
+            <Card>
+              <CardContent className="space-y-3">
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight">What the corrigenda changed</h3>
+                  {corrigendaCount > 0 && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {corrigendaCount === 1 ? "1 document" : `${corrigendaCount} documents`} changed the original notice. The dates table
+                      in the brief below shows where each date ended up.
+                    </p>
+                  )}
+                </div>
+                <MarkdownBrief markdown={corrigenda} tenderId={tender.id} tenderTitle={tender.title} documents={documents} />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardContent>
+              <MarkdownBrief markdown={body} tenderId={tender.id} tenderTitle={tender.title} documents={documents} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">

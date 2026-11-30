@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
@@ -30,10 +32,12 @@ export default function RootLayout({
   return (
     <html lang="en" style={{ colorScheme: "light" }}>
       <body className={`${inter.variable} font-sans antialiased`}>
-        <QueryProvider>
-          {children}
-          <Toaster theme="light" richColors closeButton position="bottom-right" />
-        </QueryProvider>
+        <ClerkProvider afterSignOutUrl="/" appearance={{ theme: shadcn }}>
+          <QueryProvider>
+            {children}
+            <Toaster theme="light" richColors closeButton position="bottom-right" />
+          </QueryProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

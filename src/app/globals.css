@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Lets Tailwind see the classes of Clerk's shadcn theme, so the sign-in box uses this app's colours. */
+@import "@clerk/ui/themes/shadcn.css";
 @plugin "@tailwindcss/typography";
 
 /* bid-setu is light only. This keeps any leftover `dark:` class from matching, even when the PC is in dark mode. */

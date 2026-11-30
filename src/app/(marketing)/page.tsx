@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
+import { Show, UserButton, useAuth } from "@clerk/nextjs";
 import {
   ArrowRight,
   CalendarClock,
@@ -97,17 +98,62 @@ const cardVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] } },
 };
 
+/** The three live counters. They call the API, so the page mounts this only for a signed-in visitor. */
+function LiveNumbers() {
+  const stats = useStats();
+
+  return (
+    <section aria-label="Numbers" className="relative z-10 px-6 py-32 md:py-40">
+      <div className="mx-auto max-w-5xl">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.6 }}
+          className="text-center"
+        >
+          <h2 className="text-3xl font-bold tracking-tight text-black drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] sm:text-4xl lg:text-5xl">
+            Right now
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-black/60 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
+            Live from the tenders collected so far.
+          </p>
+        </motion.div>
+        <div className="mt-20 grid gap-12 sm:grid-cols-3">
+          <AnimatedCounter value={stats.data?.active_tenders ?? null} label="Active tenders" />
+          <AnimatedCounter value={stats.data?.closing_within_7_days ?? null} label="Closing in 7 days" />
+          <AnimatedCounter value={stats.data?.active_with_corrigendum ?? null} label="With a corrigendum" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function LandingPage() {
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
   const heroScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.95]);
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 100]);
-  const stats = useStats();
+  const { isSignedIn } = useAuth();
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-white">
       <ParticlesBackground />
+
+      <header className="absolute top-0 right-0 z-30 flex items-center gap-3 p-4 sm:p-6">
+        <Show when="signed-out">
+          <Link
+            href="/sign-in"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white/80 px-5 text-sm font-semibold text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Sign in
+          </Link>
+        </Show>
+        <Show when="signed-in">
+          <UserButton />
+        </Show>
+      </header>
 
       {/* Hero */}
       <section ref={heroRef} aria-label="Hero" className="relative z-10 flex min-h-screen flex-col items-center justify-center px-6">
@@ -278,30 +324,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Live numbers */}
-      <section aria-label="Numbers" className="relative z-10 px-6 py-32 md:py-40">
-        <div className="mx-auto max-w-5xl">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6 }}
-            className="text-center"
-          >
-            <h2 className="text-3xl font-bold tracking-tight text-black drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] sm:text-4xl lg:text-5xl">
-              Right now
-            </h2>
-            <p className="mx-auto mt-5 max-w-xl text-lg text-black/60 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
-              Live from the tenders collected so far.
-            </p>
-          </motion.div>
-          <div className="mt-20 grid gap-12 sm:grid-cols-3">
-            <AnimatedCounter value={stats.data?.active_tenders ?? null} label="Active tenders" />
-            <AnimatedCounter value={stats.data?.closing_within_7_days ?? null} label="Closing in 7 days" />
-            <AnimatedCounter value={stats.data?.active_with_corrigendum ?? null} label="With a corrigendum" />
-          </div>
-        </div>
-      </section>
+      {/* Live numbers: only for a signed-in visitor, because the API answers only to one */}
+      {isSignedIn && <LiveNumbers />}
 
       {/* Call to action */}
       <section aria-label="Get started" className="relative z-10 px-6 py-24 md:py-32">

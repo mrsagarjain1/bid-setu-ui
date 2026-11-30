@@ -30,6 +30,30 @@ export function removeSection(markdown: string, heading: string): string {
   return kept.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
+/**
+ * The text under one "## heading", without the heading line itself, or null when the brief has no
+ * such section (or it is empty). The full brief shows the corrigenda in a card of their own, so it
+ * needs them apart from the rest.
+ */
+export function extractSection(markdown: string, heading: string): string | null {
+  const wanted = heading.trim().toLowerCase();
+  const found: string[] = [];
+  let inside = false;
+  let seen = false;
+  for (const line of markdown.split("\n")) {
+    const isH2 = /^##\s+/.test(line) && !/^###/.test(line);
+    if (isH2) {
+      inside = line.replace(/^##\s+/, "").trim().toLowerCase() === wanted;
+      seen = seen || inside;
+      continue;
+    }
+    if (inside) found.push(line);
+  }
+  if (!seen) return null;
+  const text = found.join("\n").trim();
+  return text.length > 0 ? `${text}\n` : null;
+}
+
 /** Text of a react-markdown child list, to read the words inside an <em>. */
 export function nodeText(node: unknown): string {
   if (typeof node === "string" || typeof node === "number") return String(node);

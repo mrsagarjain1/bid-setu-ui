@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
 import { isAllowedHost, isSameOriginPost, matchProxyRule } from "@/lib/proxy-rules";
+import { requireSignedIn } from "@/lib/require-sign-in";
 
 /**
  * Passes browser calls on to the bid-setu API and adds the admin key where the API needs it.
  * The key lives only in this server's environment (BID_SETU_API_KEY) and is never sent to the browser.
+ * Only a signed-in user (Clerk) gets an answer: without a session no call is passed on and no key is added.
  */
 
 export const dynamic = "force-dynamic";
@@ -47,6 +49,10 @@ async function handle(
   if (!isAllowedHost(request.headers.get("host"), extraHosts())) {
     return errorResponse(403, "forbidden_host", "This UI only answers on localhost.");
   }
+  // Before anything else, so a visitor who is not signed in learns nothing, not even which paths exist.
+  const notSignedIn = await requireSignedIn();
+  if (notSignedIn) return notSignedIn;
+
   const rule = matchProxyRule(request.method, path);
   if (!rule) {
     return errorResponse(404, "not_found", "No such endpoint.");
